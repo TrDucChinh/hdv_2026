@@ -1,0 +1,63 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+paths:
+  /api/v1/email/send:
+    post:
+      tags:
+        - Email Controller
+      summary: Send email
+      operationId: sendEmail
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendEmailRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/BaseResponseEmailResponse"
+components:
+  schemas:
+    RecipientRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+    SendEmailRequest:
+      type: object
+      properties:
+        to:
+          $ref: "#/components/schemas/RecipientRequest"
+        subject:
+          type: string
+        htmlContent:
+          type: string
+    BaseResponseEmailResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        result:
+          $ref: "#/components/schemas/EmailResponse"
+    EmailResponse:
+      type: object
+      properties:
+        messageId:
+          type: string
+  securitySchemes:
+    Bearer Authentication:
+      type: http
+      in: header
+      scheme: bearer
+      bearerFormat: JWT

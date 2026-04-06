@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: notification-service
+  datasource:
+        url: ${DBMS_CONNECTION:jdbc:mysql://localhost:3306/notification-service-mysql}
+        username: ${DBMS_USERNAME:root}
+        password: ${DBMS_PASSWORD:passroot}
+        driver-class-name: com.mysql.cj.jdbc.Driver
+#    url: jdbc:mysql://localhost:3305/notification-service-mysql
+#    username: root
+#    password: passroot
+#    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    database: mysql
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: false
+        use_sql_comments: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    consumer:
+      group-id: notification-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: '*'
+
+server:
+  port: 8085
+
+mail:
+  key: ${MAIL_KEY:your-mail-key}
+  sender:
+    email: ${MAIL_SENDER_EMAIL}
+    name: ${MAIL_SENDER_NAME:Nhom 3 Huong Dich Vu}
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+  instance:
+    preferIpAddress: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

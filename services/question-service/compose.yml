@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:latest
+    container_name: question-service-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: passroot
+      MYSQL_DATABASE: question-service-mysql
+    ports:
+      - "3304:3306"
+    networks:
+      - my-network
+
+
+networks:
+  my-network:
+    driver: bridge

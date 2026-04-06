@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:latest
+    container_name: auth-service-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: passroot
+      MYSQL_DATABASE: auth-service-mysql
+    ports:
+      - "3301:3306"
+    networks:
+      - my-network
+
+
+networks:
+  my-network:
+    driver: bridge

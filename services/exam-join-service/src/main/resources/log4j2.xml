@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+    <Appenders>
+        <!-- Console Appender for local development -->
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+        </Console>
+        
+        <!-- Kafka Appender to send logs to Kafka -->
+        <Kafka name="Kafka" topic="logs">
+            <JSONLayout compact="true" eventEol="true" properties="true" stacktraceAsString="true">
+                <KeyValuePair key="hostname" value="${sys:hostname:-unknown}"/>
+                <KeyValuePair key="application" value="demo-app"/>
+            </JSONLayout>
+            <Property name="bootstrap.servers">${env:KAFKA_URI:-localhost:9094}</Property>
+            <Property name="compression.type">snappy</Property>
+            <Property name="reconnect.backoff.ms">1000</Property>
+            <Property name="retry.backoff.ms">1000</Property>
+            <Property name="max.block.ms">10000</Property>
+            <Property name="retries">5</Property>
+            <Property name="request.timeout.ms">15000</Property>
+            <Property name="delivery.timeout.ms">30000</Property>
+            <Property name="acks">1</Property>
+        </Kafka>
+        
+        <!-- Async Appender for better performance -->
+        <Async name="Async" bufferSize="1024">
+            <AppenderRef ref="Kafka"/>
+            <!-- Fallback to console if Kafka fails -->
+            <AppenderRef ref="Console"/>
+        </Async>
+
+        <!-- Fallback Appender if Kafka is not available -->
+        <Failover name="FailoverAppender" primary="Async">
+            <Failovers>
+                <AppenderRef ref="Console"/>
+            </Failovers>
+        </Failover>
+    </Appenders>
+    
+    <Loggers>
+        <!-- Root Logger -->
+        <Root level="info">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="FailoverAppender"/>
+        </Root>
+        
+        <!-- Application-specific Logger -->
+        <Logger name="com.example.demo" level="debug" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="FailoverAppender"/>
+        </Logger>
+    </Loggers>
+</Configuration> 

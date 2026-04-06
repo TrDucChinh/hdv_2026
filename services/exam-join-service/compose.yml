@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:latest
+    container_name: join-exam-service-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: passroot
+      MYSQL_DATABASE: join-exam-service-mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - my-network
+
+
+
+networks:
+  my-network:
+    driver: bridge

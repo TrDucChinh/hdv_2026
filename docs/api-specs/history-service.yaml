@@ -1,0 +1,151 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+servers:
+  - url: http://localhost:8087
+    description: Generated server url
+tags:
+  - name: History Controller
+    description: APIs for managing exam history
+paths:
+  "/api/v1/history/{historyId}/answer":
+    post:
+      tags:
+        - History Controller
+      summary: Update exam history with answers
+      operationId: updateHistory
+      parameters:
+        - name: historyId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AnswerRequest"
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseHistoryResponse"
+  "/api/v1/history/{examId}":
+    post:
+      tags:
+        - History Controller
+      summary: Create a new exam history
+      operationId: createHistory
+      parameters:
+        - name: username
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: examId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseHistoryResponse"
+  "/api/v1/history/{historyId}":
+    get:
+      tags:
+        - History Controller
+      summary: Get exam history by ID
+      operationId: getHistory
+      parameters:
+        - name: historyId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseHistoryResponse"
+components:
+  schemas:
+    AnswerRequest:
+      type: object
+      properties:
+        question:
+          type: string
+        questionId:
+          type: integer
+          format: int64
+        choiceId:
+          type: integer
+          format: int64
+        correct:
+          type: boolean
+        studentAnswer:
+          type: string
+    AnswerResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        questionId:
+          type: integer
+          format: int64
+        choiceId:
+          type: integer
+          format: int64
+        correct:
+          type: boolean
+        studentAnswer:
+          type: string
+        question:
+          type: string
+    BaseResponseHistoryResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        result:
+          "$ref": "#/components/schemas/HistoryResponse"
+    HistoryResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        examId:
+          type: integer
+          format: int64
+        score:
+          type: integer
+          format: int64
+        answers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AnswerResponse"
+  securitySchemes:
+    Bearer Authentication:
+      type: http
+      in: header
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,403 @@
+services:
+
+  # Các phiên bản kafka mới không cần cấu hình zookeeper
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - nhom3
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9094:9094"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9094
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck:
+      test: [ "CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9094" ]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+    networks:
+      - nhom3
+
+  #  Elastic search
+  elasticsearch:
+    image: elasticsearch:8.10.4
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms256m -Xmx256m"
+      - xpack.security.enabled=false
+      - cluster.routing.allocation.disk.threshold_enabled=false
+      - indices.recovery.max_bytes_per_sec=20mb
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: '1'
+        reservations:
+          memory: 512M
+    networks:
+      - nhom3
+  # Logtash
+  logstash:
+    image: logstash:8.10.4
+    container_name: logstash
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline
+      - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml
+    ports:
+      - "5044:5044"
+      - "5500:5000/tcp"
+      - "5500:5000/udp"
+      - "9600:9600"
+    depends_on:
+      - elasticsearch
+      - kafka
+    networks:
+      - nhom3
+
+  # Kibana
+  kibana:
+    image: kibana:8.10.4
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      KIBANA_LOGGING_VERBOSE: "true"
+    depends_on:
+      - elasticsearch
+    networks:
+      - nhom3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+  # Redis
+  redis:
+    image: redis:latest
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/root/redis
+      - ./redis/config/redis.conf:/usr/local/etc/redis/redis.conf
+    environment:
+      - REDIS_PORT=6379
+      - REDIS_DATABASES=nhom3
+    healthcheck:
+      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+    networks:
+      - nhom3
+
+  # Single MySQL container for all services
+  nhom3_mysql:
+    build:
+      context: ./scripts/mysql
+    container_name: nhom3_mysql
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=passroot
+    ports:
+      - "3306:3306"
+    networks:
+      - nhom3
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-ppassroot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - nhom3_mysql_data:/var/lib/mysql
+
+  auth-service:
+    build: ./services/auth-service
+    container_name: auth-service
+    restart: always
+    depends_on:
+      nhom3_mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      - DBMS_CONNECTION=jdbc:mysql://nhom3_mysql:3306/auth_service_db
+      - EUREKA_URI=http://eureka-server:8761/eureka/
+      - KAFKA_URI=kafka:9094
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "-q", "http://localhost:8081/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nhom3
+
+  exam-join-service:
+    build: ./services/exam-join-service
+    container_name: exam-join-service
+    restart: always
+    depends_on:
+      nhom3_mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      - DBMS_CONNECTION=jdbc:mysql://nhom3_mysql:3306/join_exam_service_db
+      - EUREKA_URI=http://eureka-server:8761/eureka/
+      - KAFKA_URI=kafka:9094
+      - REDIS_HOST=redis
+    ports:
+      - "8086:8086"
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "-q", "http://localhost:8086/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nhom3
+
+  exam-service:
+    build: ./services/exam-service
+    container_name: exam-service
+    restart: always
+    depends_on:
+      nhom3_mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      - DBMS_CONNECTION=jdbc:mysql://nhom3_mysql:3306/exam_service_db
+      - EUREKA_URI=http://eureka-server:8761/eureka/
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9094
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "-q", "http://localhost:8083/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nhom3
+
+  notification-service:
+    build: ./services/notification-service
+    container_name: notification-service
+    restart: always
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      nhom3_mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      - DBMS_CONNECTION=jdbc:mysql://nhom3_mysql:3306/notification_service_db
+      - EUREKA_URI=http://eureka-server:8761/eureka/
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9094
+      - MAIL_KEY=
+      - MAIL_SENDER_EMAIL=
+    ports:
+      - "8085:8085"
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "-q", "http://localhost:8085/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nhom3
+
+  question-service:
+    build: ./services/question-service
+    container_name: question-service
+    restart: always
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      nhom3_mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      - DBMS_CONNECTION=jdbc:mysql://nhom3_mysql:3306/question_service_db
+      - EUREKA_URI=http://eureka-server:8761/eureka/
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9094
+    ports:
+      - "8084:8084"
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "-q", "http://localhost:8084/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nhom3
+
+  history-service:
+    build: services/history-service
+    container_name: history-service
+    restart: always
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      nhom3_mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      - DBMS_CONNECTION=jdbc:mysql://nhom3_mysql:3306/history_service_db
+      - EUREKA_URI=http://eureka-server:8761/eureka/
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9094
+    ports:
+      - "8087:8087"
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "-q", "http://localhost:8087/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nhom3
+
+  student-service:
+    build: ./services/student-service
+    container_name: student-service
+    restart: always
+    depends_on:
+      nhom3_mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      - DBMS_CONNECTION=jdbc:mysql://nhom3_mysql:3306/student_service_db
+      - EUREKA_URI=http://eureka-server:8761/eureka/
+    ports:
+      - "8082:8082"
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "-q", "http://localhost:8082/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nhom3
+
+  eureka-server:
+    build: ./eureka-server
+    container_name: eureka-server
+    restart: always
+    ports:
+      - "8761:8761"
+    networks:
+      - nhom3
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8761/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+  gateway:
+    build: ./gateway
+    container_name: gateway
+    restart: always
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      student-service:
+        condition: service_healthy
+      exam-service:
+        condition: service_healthy
+      question-service:
+        condition: service_healthy
+      exam-join-service:
+        condition: service_healthy
+    environment:
+      - AUTH_SERVICE_URI=http://auth-service:8081
+      - STUDENT_SERVICE_URI=http://student-service:8082
+      - EXAM_SERVICE_URI=http://exam-service:8083
+      - QUESTION_SERVICE_URI=http://question-service:8084
+      - NOTIFICATION_SERVICE_URI=http://notification-service:8085
+      - HISTORY_SERVICE_URI=http://history-service:8087
+      - JOIN_EXAM_SERVICE_URI=http://exam-join-service:8086
+    ports:
+      - "8080:8080"
+    networks:
+      - nhom3
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "-q", "http://localhost:8080/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    restart: always
+    depends_on:
+      gateway:
+        condition: service_started
+    ports:
+      - "3000:3000"
+
+networks:
+  nhom3:
+    driver: bridge
+
+volumes:
+  elasticsearch-data:
+  kibana-data:
+  redis-data:
+  nhom3_mysql_data:

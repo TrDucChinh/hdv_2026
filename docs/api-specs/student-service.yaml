@@ -1,0 +1,118 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+paths:
+  "/api/v1/students":
+    post:
+      tags:
+        - Student Controller
+      summary: Create a new student
+      operationId: createStudent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/StudentCreateRequest"
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/StudentResponse"
+  "/api/v1/students/{id}":
+    get:
+      tags:
+        - Student Controller
+      summary: Get student by ID
+      operationId: getStudentById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/StudentResponse"
+  "/api/v1/students/user/{userId}":
+    get:
+      tags:
+        - Student Controller
+      summary: Get student by user ID
+      operationId: getStudentByUserId
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/StudentResponse"
+  "/api/v1/students/find-email/{username}":
+    get:
+      tags:
+        - Student Controller
+      summary: Get email by username
+      operationId: getEmailByUsername
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                type: string
+components:
+  schemas:
+    StudentCreateRequest:
+      type: object
+      properties:
+        userId:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+        email:
+          type: string
+        username:
+          type: string
+    StudentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+        email:
+          type: string
+        username:
+          type: string
+  securitySchemes:
+    Bearer Authentication:
+      type: http
+      in: header
+      scheme: bearer
+      bearerFormat: JWT

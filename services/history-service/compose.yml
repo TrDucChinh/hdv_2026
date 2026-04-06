@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:latest
+    container_name: score-service-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: passroot
+      MYSQL_DATABASE: score-service-mysql
+    ports:
+      - "3307:3306"
+    networks:
+      - my-network
+
+
+networks:
+  my-network:
+    driver: bridge

@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: auth-service
+  datasource:
+        url: ${DBMS_CONNECTION:jdbc:mysql://localhost:3306/auth-service-mysql}
+        username: ${DBMS_USERNAME:root}
+        password: ${DBMS_PASSWORD:passroot}
+        driver-class-name: com.mysql.cj.jdbc.Driver
+#    url: jdbc:mysql://localhost:3301/auth-service-mysql
+#    username: root
+#    password: passroot
+#    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    database: mysql
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: false
+        use_sql_comments: true
+  kafka:
+    bootstrap-servers: ${KAFKA_URI:localhost:9094}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+
+jwt:
+  signerKey: "ZZuRZtQbO5ly5Rv5f2msV7e4bCQKd2/Qg6UeV4n+miB2DoZG2BC6hpwrAqMr6p4B"
+  valid-duration: 10000
+  refreshable-duration: 10000
+
+server:
+  port: 8081
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+  instance:
+    preferIpAddress: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

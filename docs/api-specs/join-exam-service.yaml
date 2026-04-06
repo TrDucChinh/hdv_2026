@@ -1,0 +1,240 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+paths:
+  "/api/v1/join-exam/submit/{examId}":
+    post:
+      tags:
+        - Join Exam Controller
+      summary: Submit answer
+      operationId: submitExam
+      parameters:
+        - name: examId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: uniqueRequestId
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ScoringRequest"
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseHistoryResponse"
+  "/api/v1/join-exam/join/{examId}":
+    post:
+      tags:
+        - Join Exam Controller
+      summary: Join an exam
+      operationId: joinExam
+      parameters:
+        - name: examId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: uniqueRequestId
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseExamResponse"
+  "/api/v1/join-exam/status/{requestId}":
+    get:
+      tags:
+        - Join Exam Controller
+      summary: Get status of the process
+      operationId: status
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseString"
+components:
+  schemas:
+    ScoringRequest:
+      type: object
+      properties:
+        answers:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+              - A
+              - B
+              - C
+              - D
+        username:
+          type: string
+    BaseResponseHistoryResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        result:
+          "$ref": "#/components/schemas/HistoryResponse"
+    HistoryResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        examId:
+          type: integer
+          format: int64
+        score:
+          type: integer
+          format: int64
+        answers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/SaveAnswerResponse"
+    SaveAnswerResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        questionId:
+          type: integer
+          format: int64
+        choiceId:
+          type: integer
+          format: int64
+        correct:
+          type: boolean
+        studentAnswer:
+          type: string
+        question:
+          type: string
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    BaseResponseExamResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        result:
+          "$ref": "#/components/schemas/ExamResponse"
+    ChoiceResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        choiceLabel:
+          type: string
+          enum:
+            - A
+            - B
+            - C
+            - D
+        answerText:
+          type: string
+        answerImageUrl:
+          type: string
+    ExamConfigResponse:
+      type: object
+      properties:
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+    ExamResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        config:
+          "$ref": "#/components/schemas/ExamConfigResponse"
+        questions:
+          type: array
+          items:
+            "$ref": "#/components/schemas/QuestionResponse"
+    QuestionResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        questionText:
+          type: string
+        questionImageUrl:
+          type: string
+        examId:
+          type: integer
+          format: int64
+        choices:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ChoiceResponse"
+    BaseResponseString:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        result:
+          type: string
+  securitySchemes:
+    Bearer Authentication:
+      type: http
+      in: header
+      scheme: bearer
+      bearerFormat: JWT

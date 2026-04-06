@@ -1,0 +1,211 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+paths:
+  "/api/v1/questions":
+    post:
+      tags:
+        - Question Controller
+      summary: Create new question
+      operationId: createQuestion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/QuestionCreateRequest"
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseQuestionResponse"
+  "/api/v1/questions/{id}":
+    get:
+      tags:
+        - Question Controller
+      summary: Get question by ID
+      operationId: getQuestionById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseQuestionResponse"
+  "/api/v1/questions/exams/{examId}":
+    get:
+      tags:
+        - Question Controller
+      summary: Get all questions by exam ID
+      operationId: getAllQuestionsByExamId
+      parameters:
+        - name: examId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseListQuestionResponse"
+  "/api/v1/questions/answers/{examId}":
+    get:
+      tags:
+        - Question Controller
+      summary: Get answer by exam ID
+      operationId: getAnswersByExamId
+      parameters:
+        - name: examId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            "*/*":
+              schema:
+                "$ref": "#/components/schemas/BaseResponseListAnswerResponse"
+components:
+  schemas:
+    ChoiceCreateRequest:
+      type: object
+      properties:
+        choiceLabel:
+          type: string
+          enum:
+            - A
+            - B
+            - C
+            - D
+        answerText:
+          type: string
+        answerImageUrl:
+          type: string
+        isCorrect:
+          type: boolean
+        questionId:
+          type: integer
+          format: int64
+    QuestionCreateRequest:
+      type: object
+      properties:
+        examId:
+          type: integer
+          format: int64
+        questionText:
+          type: string
+        questionImageUrl:
+          type: string
+        choices:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ChoiceCreateRequest"
+    BaseResponseQuestionResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        result:
+          "$ref": "#/components/schemas/QuestionResponse"
+    ChoiceResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        choiceLabel:
+          type: string
+          enum:
+            - A
+            - B
+            - C
+            - D
+        answerText:
+          type: string
+        answerImageUrl:
+          type: string
+    QuestionResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        questionText:
+          type: string
+        questionImageUrl:
+          type: string
+        examId:
+          type: integer
+          format: int64
+        choices:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ChoiceResponse"
+    BaseResponseListQuestionResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        result:
+          type: array
+          items:
+            "$ref": "#/components/schemas/QuestionResponse"
+    AnswerResponse:
+      type: object
+      properties:
+        question:
+          type: string
+        questionId:
+          type: integer
+          format: int64
+        choiceId:
+          type: integer
+          format: int64
+        correctAnswer:
+          type: string
+          enum:
+            - A
+            - B
+            - C
+            - D
+    BaseResponseListAnswerResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        result:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AnswerResponse"
+  securitySchemes:
+    Bearer Authentication:
+      type: http
+      in: header
+      scheme: bearer
+      bearerFormat: JWT
